@@ -21,7 +21,6 @@ setup(
     maintainer_email='billyzheng.bz@gmail.com',
     description='Onboard drivers for vesc and sensors for F1TENTH vehicles.',
     license='MIT',
-    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'actuation_manager = f1tenth_stack.actuation_manager:main',
