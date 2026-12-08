@@ -53,11 +53,30 @@ def generate_launch_description():
         'd435_config.yaml'
     )
 
+    livox_config = os.path.join(
+        get_package_share_directory('stack_master'),
+        'config',
+        'livox_mid360s.json'
+    )
+
     use_vio_arg = DeclareLaunchArgument(
         'use_vio',
         default_value=EnvironmentVariable('USE_VIO', default_value='false'),
         description='Launch the RealSense camera (set via USE_VIO in .env)'
     )
+
+    use_hokuyo_arg = DeclareLaunchArgument(
+        'use_hokuyo',
+        default_value=EnvironmentVariable('USE_HOKUYO', default_value='true'),
+        description='Launch the Hokuyo 2D lidar (set via USE_HOKUYO in .env)'
+    )
+
+    use_livox_arg = DeclareLaunchArgument(
+        'use_livox',
+        default_value=EnvironmentVariable('USE_LIVOX', default_value='false'),
+        description='Launch the Livox 3D lidar (set via USE_LIVOX in .env)'
+    )
+
     joy_la = DeclareLaunchArgument(
         'joy_teleop_config',
         default_value=joy_teleop_config,
@@ -84,10 +103,20 @@ def generate_launch_description():
         default_value=camera_config,
         description='Path to RealSense camera config file'
     )
+    
+    livox_la = DeclareLaunchArgument(
+        'livox_config',
+        default_value=livox_config,
+        description='Path to the Livox network config file'
+    )
+
 
     # Initialize LaunchDescription with arguments
     ld = LaunchDescription([
         use_vio_arg,
+        use_hokuyo_arg,
+        use_livox_arg,
+        livox_la,
         joy_la,
         vesc_la,
         sensors_la,
@@ -149,12 +178,15 @@ def generate_launch_description():
         name='actuation_manager',
         parameters=[LaunchConfiguration('vesc_config')]
     )
+    
     urg_node = Node(
         package='urg_node',
         executable='urg_node_driver',
         name='urg_node',
-        parameters=[LaunchConfiguration('sensors_config')]
+        parameters=[LaunchConfiguration('sensors_config')],
+        condition=IfCondition(LaunchConfiguration('use_hokuyo'))
     )
+    
     camera_node = Node(
         package='realsense2_camera',
         executable='realsense2_camera_node',
@@ -163,6 +195,16 @@ def generate_launch_description():
         output='screen',
         parameters=[LaunchConfiguration('camera_config')],
         condition=IfCondition(LaunchConfiguration('use_vio'))
+    )
+    
+    livox_node = Node(
+        package='livox_ros_driver2',
+        executable='livox_ros_driver2_node',
+        name='livox_lidar_publisher',
+        output='screen',
+        parameters=[LaunchConfiguration('sensors_config'),
+                    {'user_config_path': LaunchConfiguration('livox_config')}],
+        condition=IfCondition(LaunchConfiguration('use_livox'))
     )
 
     # Finalize LaunchDescription
@@ -173,5 +215,6 @@ def generate_launch_description():
     ld.add_action(actuation_manager_node)
     ld.add_action(urg_node)
     ld.add_action(camera_node)
+    ld.add_action(livox_node)
 
     return ld
