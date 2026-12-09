@@ -50,7 +50,7 @@ def generate_launch_description():
         get_package_share_directory('stack_master'),
         'config',
         'camera',
-        'd435_config.yaml'
+        f"{os.environ.get('CAMERA_MODEL', 'd435')}_config.yaml"  # d435 / d436 / d455, set via CAMERA_MODEL in .env
     )
 
     use_vio_arg = DeclareLaunchArgument(
